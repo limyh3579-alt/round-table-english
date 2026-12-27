@@ -133,6 +133,9 @@ function setSrc(e){aud.src=e.url;au.playbackRate=+$("br").value}let want=null;
 function seek(){if(want!==null&&au.readyState)au.currentTime=want}
 au.addEventListener("loadedmetadata",seek);
 au.addEventListener("playing",()=>{if(want!==null&&Math.abs(au.currentTime-want)>3)seek();want=null;sync()});
+// Safari sends no "playing" event after a jump inside audio it already has, so the jump also counts as done once the player has settled there
+function settle(){if(want!==null&&!au.paused&&au.readyState&&(mode==="off"?!aud.seeking:hold===null)&&Math.abs(au.currentTime-want)<3){want=null;sync()}}
+au.addEventListener("seeked",settle);setInterval(settle,200);
 function go(t){quiet();setLoop(null);want=sec(t);seek();play()}
 function tm(p,t,h,s){const[r,b]=row(p,h,s||"");const c=document.createElement("button");c.textContent=t;c.setAttribute("aria-label","방송 "+t+"부터 듣기");c.onclick=()=>go(t);if(s){b.textContent="예문";const g=document.createElement("span");g.style.cssText="display:flex;flex-direction:column;gap:6px";r.append(g);g.append(c,b)}else b.replaceWith(c)}
 
@@ -250,7 +253,7 @@ document.addEventListener("click",e=>{if(SV&&!e.target.closest("#sv"))svoff()});
 let HD=null,HS=0;
 {const c=$("cs"),at=e=>{const x=document.elementFromPoint(e.clientX,e.clientY),b=x&&x.closest&&x.closest("#cl .w");return b?[...$("cl").querySelectorAll(".w")].indexOf(b):-1};
 c.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"||e.button||!mcan())return;HD={id:e.pointerId,x:e.clientX,y:e.clientY,a:at(e),b:-1,go:false}});
-addEventListener("pointermove",e=>{const d=HD;if(!d||e.pointerId!==d.id)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return;d.go=pwAt?pwGo:!au.paused;unpop();if(!au.paused)au.pause();d.on=true;d.li=li}
+addEventListener("pointermove",e=>{const d=HD;if(!d||e.pointerId!==d.id)return;if(!e.buttons)return end(e);if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return;d.go=pwAt?pwGo:!au.paused;unpop();if(!au.paused)au.pause();d.on=true;d.li=li}
 for(const p of e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]){const n=at(p);if(n>=0){if(d.a<0)d.a=n;d.b=n}}if(d.a>=0&&d.b<0)d.b=d.a;if(d.a>=0){const m={hl:{...(mfind(li)||{hl:{}}).hl}},o=hoff();for(let n=Math.min(d.a,d.b);n<=Math.max(d.a,d.b);n++)m.hl[n+o]=HC;hpaint(c,m,o)}});
 const end=e=>{const d=HD;if(!d||e.pointerId!==d.id)return;HD=null;if(!d.on)return;HS=Date.now();if(d.a>=0&&d.li===li&&mcan()){const m=mget(li),o=hoff();hset(m,Math.min(d.a,d.b)+o,Math.max(d.a,d.b)+o,HC);mput(m)}else mkline();if(d.go){quiet();play()}};addEventListener("pointerup",end);addEventListener("pointercancel",end);
 addEventListener("click",e=>{if(Date.now()-HS<350&&e.target.closest&&e.target.closest("#cs")){HS=0;e.stopPropagation();e.preventDefault()}},true);
